@@ -2,15 +2,18 @@
 
 A comprehensive running coaching application built with React TypeScript frontend and Node.js Express backend.
 
+**v2 redesign:** neo-brutalist UI (Archivo + IBM Plex Mono, ink borders, light/dark themes) with a Strava-first landing page and six app screens — Dashboard, AI Coach notebook, Training week, Progress, Run History with per-km splits, and a Plan Builder that generates a week-one plan from your goal, level, and commitment.
+
 ## Features
 
-- 🏃‍♂️ Personalized training plans
+- 🏃‍♂️ Personalized training plans via the Plan Builder (goal · level · runs/week · plan length)
 - 🤖 AI-powered training adaptation based on Strava data
 - 📊 Workout tracking and analytics with real running data
 - 📅 Training calendar that evolves with your progress
+- 📜 Run history with expandable per-km splits and coach notes
 - 🎯 Goal setting and intelligent plan adjustments
 - 📈 Strava integration for automatic activity sync
-- 👥 Social features and community
+- 🌗 Light/dark theme, persisted per device
 - 📱 Mobile-responsive design
 - 🔐 User authentication and profiles
 
@@ -19,10 +22,8 @@ A comprehensive running coaching application built with React TypeScript fronten
 ### Frontend
 - React 18 with TypeScript
 - Vite for build tooling
-- Material-UI for components
+- Custom neo-brutalist design system (CSS variables, no component library)
 - React Router for navigation
-- Recharts for data visualization
-- Axios for API calls
 
 ### Backend
 - Node.js with Express
@@ -92,7 +93,3 @@ stridewise/
 ## License
 
 MIT License
-
-STRAVA_CLIENT_ID=your_actual_client_id_from_strava
-STRAVA_CLIENT_SECRET=your_actual_client_secret_from_stravaSTRAVA_CLIENT_ID=your_actual_client_id_from_strava
-STRAVA_CLIENT_SECRET=your_actual_client_secret_from_strava

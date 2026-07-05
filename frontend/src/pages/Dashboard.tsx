@@ -1,214 +1,228 @@
-import React from 'react'
+import React, { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import {
-  Container,
-  Typography,
-  Grid,
-  Card,
-  CardContent,
-  Button,
-  Box,
-  LinearProgress,
-} from '@mui/material'
-import { PlayArrow, AccessTime, DirectionsRun } from '@mui/icons-material'
+  fetchActivities,
+  fetchStats,
+  fmtActivityDate,
+  fmtKm,
+  fmtPaceSecPerKm,
+  fmtTime,
+  isStravaConnected,
+  paceOf,
+  StravaActivity,
+} from '../api'
+import { demoRuns, demoWeekStats } from '../data/demo'
+import { loadActivePlan } from '../data/plan'
+
+interface RunRow {
+  id: string
+  type: string
+  date: string
+  distance: string
+  stats: string
+  note?: string
+}
 
 const Dashboard: React.FC = () => {
-  const todaysWorkout = {
-    type: 'Easy Run',
-    duration: 30,
-    distance: '5K',
-    description: 'Comfortable pace run to build aerobic base'
-  }
+  const navigate = useNavigate()
+  const [started, setStarted] = useState(false)
+  const [runs, setRuns] = useState<RunRow[]>([])
+  const [stats, setStats] = useState(demoWeekStats)
+  const [live, setLive] = useState(false)
 
-  const weeklyStats = {
-    runsCompleted: 3,
-    totalRuns: 5,
-    totalDistance: 15.2,
-    totalTime: '2h 15m'
-  }
+  useEffect(() => {
+    let cancelled = false
+
+    setRuns(
+      demoRuns.slice(0, 3).map((r) => ({
+        id: r.id,
+        type: r.type,
+        date: r.date.split(', ')[1] ?? r.date,
+        distance: r.distance,
+        stats: `${r.time} · ${r.pace.replace(' /km', '/km')}`,
+        note: r.note,
+      }))
+    )
+
+    if (!isStravaConnected()) return
+
+    Promise.all([fetchActivities(), fetchStats()]).then(([activities]) => {
+      if (cancelled) return
+      const runsOnly = (activities ?? []).filter((a: StravaActivity) => a.type === 'Run')
+      if (runsOnly.length === 0) return
+      setLive(true)
+      setRuns(
+        runsOnly.slice(0, 3).map((a) => ({
+          id: String(a.id),
+          type: a.name,
+          date: fmtActivityDate(a.start_date),
+          distance: fmtKm(a.distance),
+          stats: `${fmtTime(a.moving_time)} · ${paceOf(a)}`,
+        }))
+      )
+      const km = runsOnly.reduce((sum, a) => sum + a.distance, 0) / 1000
+      const time = runsOnly.reduce((sum, a) => sum + a.moving_time, 0)
+      const avgPace = km > 0 ? time / km : 0
+      setStats([
+        { label: 'Last 4 weeks', value: `${km.toFixed(1)} km`, sub: 'from Strava' },
+        { label: 'Runs done', value: String(runsOnly.length), sub: 'synced' },
+        { label: 'Time moving', value: fmtTime(time), sub: 'total' },
+        { label: 'Avg pace', value: avgPace ? fmtPaceSecPerKm(avgPace) : '—', sub: '/km' },
+      ])
+    })
+
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  const plan = loadActivePlan()
+  const userName = localStorage.getItem('stridewise-user-name') || 'Runner'
+  const today = new Date().toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: '2-digit' })
+  const kicker = plan ? `${today} · ${plan.goalLabel} · ${plan.weeks}-week plan` : `${today} · 51 days to Pune 10K`
 
   return (
-    <Container maxWidth="lg" sx={{ py: 4 }}>
-      <Typography variant="h4" gutterBottom sx={{ color: 'white', fontWeight: 700, mb: 4, textAlign: 'center' }}>
-        Welcome back, Runner! 👋
-      </Typography>
-      
-      <Grid container spacing={3}>
-        {/* Today's Workout */}
-        <Grid item xs={12} md={6}>
-          <Card className="workout-card" sx={{ height: '100%' }}>
-            <CardContent sx={{ p: 3 }}>
-                            <Typography variant="h6" gutterBottom sx={{ fontWeight: 600, color: '#2c3e50' }}>
-                Today's Workout
-              </Typography>
-              <Typography variant="h4" gutterBottom sx={{ fontWeight: 700, color: '#1a1a1a' }}>
-                {todaysWorkout.type}
-              </Typography>
-              <Typography sx={{ mb: 2, color: '#555', fontSize: '1.1rem' }}>
-                {todaysWorkout.description}
-              </Typography>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 3, mb: 3 }}>
-                              <Box sx={{ display: 'flex', gap: 2, mb: 3, flexWrap: 'wrap' }}>
-                <Box sx={{ 
-                  display: 'flex', 
-                  alignItems: 'center', 
-                  gap: 1,
-                  backgroundColor: 'rgba(255, 107, 53, 0.1)',
-                  padding: '8px 16px',
-                  borderRadius: '20px',
-                  border: '1px solid rgba(255, 107, 53, 0.3)'
-                }}>
-                  <AccessTime sx={{ color: '#FF6B35' }} />
-                  <Typography sx={{ fontWeight: 600, color: '#2c3e50' }}>
-                    {todaysWorkout.duration} min
-                  </Typography>
-                </Box>
-                <Box sx={{ 
-                  display: 'flex', 
-                  alignItems: 'center', 
-                  gap: 1,
-                  backgroundColor: 'rgba(79, 195, 247, 0.1)',
-                  padding: '8px 16px',
-                  borderRadius: '20px',
-                  border: '1px solid rgba(79, 195, 247, 0.3)'
-                }}>
-                  <DirectionsRun sx={{ color: '#4FC3F7' }} />
-                  <Typography sx={{ fontWeight: 600, color: '#2c3e50' }}>
-                    {todaysWorkout.distance}
-                  </Typography>
-                </Box>
-              </Box>
-              </Box>
-              <Button 
-                variant="contained" 
-                startIcon={<PlayArrow />}
-                fullWidth
-                sx={{ 
-                  py: 1.5,
-                  fontSize: '1rem',
-                  background: 'linear-gradient(135deg, #FF6B35 0%, #FF8A65 100%)',
-                  '&:hover': {
-                    background: 'linear-gradient(135deg, #E64A19 0%, #FF6B35 100%)',
-                  }
-                }}
-              >
-                Start Workout
-              </Button>
-            </CardContent>
-          </Card>
-        </Grid>
+    <section>
+      <header className="page-header">
+        <div className="kicker">{kicker}</div>
+        <h1 className="page-title">
+          Tempo day,
+          <br />
+          <span className="accent">{userName}.</span>
+        </h1>
+      </header>
 
-        {/* Weekly Progress */}
-        <Grid item xs={12} md={6}>
-          <Card className="workout-card" sx={{ height: '100%' }}>
-            <CardContent sx={{ p: 3 }}>
-              <Typography variant="h6" gutterBottom sx={{ color: '#2c3e50', fontWeight: 600 }}>
-                This Week's Progress
-              </Typography>
-              <Box sx={{ mb: 3 }}>
-                <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
-                  <Typography variant="body2" sx={{ color: '#555' }}>
-                    Runs Completed
-                  </Typography>
-                  <Typography variant="body2" sx={{ color: '#4FC3F7', fontWeight: 600 }}>
-                    {weeklyStats.runsCompleted}/{weeklyStats.totalRuns}
-                  </Typography>
-                </Box>
-                <LinearProgress 
-                  variant="determinate" 
-                  value={(weeklyStats.runsCompleted / weeklyStats.totalRuns) * 100}
-                  sx={{ 
-                    mb: 2,
-                    height: 8,
-                    borderRadius: 4,
-                    backgroundColor: 'rgba(0,0,0,0.1)',
-                    '& .MuiLinearProgress-bar': {
-                      background: 'linear-gradient(135deg, #FF6B35 0%, #FF8A65 100%)',
-                      borderRadius: 4,
-                    }
-                  }}
-                />
-              </Box>
-              
-              <Grid container spacing={2}>
-                <Grid item xs={6}>
-                  <Box sx={{ textAlign: 'center', p: 2, borderRadius: 2, backgroundColor: 'rgba(255, 107, 53, 0.1)', border: '1px solid rgba(255, 107, 53, 0.2)' }}>
-                    <Typography variant="h3" sx={{ color: '#FF6B35', fontWeight: 700, mb: 0.5 }}>
-                      {weeklyStats.totalDistance}
-                    </Typography>
-                    <Typography variant="body2" sx={{ color: '#555' }}>
-                      km this week
-                    </Typography>
-                  </Box>
-                </Grid>
-                <Grid item xs={6}>
-                  <Box sx={{ textAlign: 'center', p: 2, borderRadius: 2, backgroundColor: 'rgba(79, 195, 247, 0.1)', border: '1px solid rgba(79, 195, 247, 0.2)' }}>
-                    <Typography variant="h3" sx={{ color: '#4FC3F7', fontWeight: 700, mb: 0.5 }}>
-                      {weeklyStats.totalTime}
-                    </Typography>
-                    <Typography variant="body2" sx={{ color: '#555' }}>
-                      total time
-                    </Typography>
-                  </Box>
-                </Grid>
-              </Grid>
-            </CardContent>
-          </Card>
-        </Grid>
+      {/* Today hero */}
+      <div className="card" style={{ display: 'grid', gridTemplateColumns: '1.5fr 1fr', marginBottom: 24 }}>
+        <div style={{ padding: '26px 28px', borderRight: '2px solid var(--ink)' }}>
+          <div
+            className="mono"
+            style={{ fontSize: 11, letterSpacing: 1.2, textTransform: 'uppercase', color: 'var(--accent)', fontWeight: 600, marginBottom: 10 }}
+          >
+            Today's session
+          </div>
+          <h2 className="display" style={{ margin: '0 0 8px 0', fontSize: 32 }}>
+            Tempo · 40 min
+          </h2>
+          <p style={{ margin: '0 0 16px 0', fontSize: 15, lineHeight: 1.55, color: 'var(--body)' }}>
+            10 min warm-up → 3 km @ <strong>4:55–5:05 /km</strong> → 10 min cool-down
+          </p>
+          <p className="coach-note" style={{ margin: '0 0 20px 0', fontSize: 13.5, lineHeight: 1.6, color: 'var(--muted)' }}>
+            <strong style={{ color: 'var(--ink)' }}>Why:</strong> your threshold pace improved 8 s/km over 3 weeks. This locks it in before
+            Sunday's long run, which I extended to 13 km.
+          </p>
+          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+            <button className="btn btn-primary" onClick={() => setStarted(!started)}>
+              {started ? '✓ Started' : 'Start workout'}
+            </button>
+            <button className="btn" onClick={() => navigate('/ai-coach')}>
+              Ask coach
+            </button>
+          </div>
+        </div>
+        <div style={{ display: 'flex', flexDirection: 'column' }}>
+          <div
+            style={{
+              flex: 1,
+              padding: '20px 24px',
+              borderBottom: '2px solid var(--ink)',
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'center',
+            }}
+          >
+            <div className="label" style={{ marginBottom: 4 }}>
+              Coach confidence
+            </div>
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
+              <span className="display" style={{ fontSize: 44, color: 'var(--accent)' }}>
+                87
+              </span>
+              <span className="mono" style={{ fontSize: 12, color: 'var(--green)', fontWeight: 600 }}>
+                ▲ 4 after last sync
+              </span>
+            </div>
+          </div>
+          <div
+            style={{
+              flex: 1,
+              padding: '20px 24px',
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'center',
+              background: 'var(--ink)',
+              color: 'var(--bg)',
+            }}
+          >
+            <div className="label" style={{ color: 'var(--faint)', marginBottom: 4 }}>
+              Sub-50 goal
+            </div>
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
+              <span className="display" style={{ fontSize: 30 }}>
+                49:20
+              </span>
+              <span className="mono" style={{ fontSize: 12, color: 'var(--green2)' }}>
+                projected · likely
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
 
-        {/* Recent Activities */}
-        <Grid item xs={12}>
-          <Card className="workout-card">
-            <CardContent sx={{ p: 3 }}>
-              <Typography variant="h6" gutterBottom sx={{ color: '#2c3e50', fontWeight: 600 }}>
-                Recent Activities
-              </Typography>
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                {[
-                  { date: 'Yesterday', type: 'Interval Training', distance: '6K', time: '28 min' },
-                  { date: '2 days ago', type: 'Long Run', distance: '10K', time: '55 min' },
-                  { date: '3 days ago', type: 'Easy Run', distance: '5K', time: '26 min' },
-                ].map((activity, index) => (
-                  <Box 
-                    key={index}
-                    className="activity-item"
-                    sx={{ 
-                      display: 'flex', 
-                      justifyContent: 'space-between', 
-                      alignItems: 'center',
-                      p: 2.5,
-                      background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.3) 0%, rgba(255, 255, 255, 0.1) 100%)',
-                      border: '1px solid rgba(218, 165, 32, 0.3)',
-                      borderRadius: 2,
-                      backdropFilter: 'blur(5px)',
-                      transition: 'all 0.2s ease',
-                      '&:hover': {
-                        background: 'linear-gradient(135deg, rgba(255, 107, 53, 0.1) 0%, rgba(79, 195, 247, 0.1) 100%)',
-                        transform: 'translateX(4px)',
-                        borderColor: 'rgba(255, 107, 53, 0.4)',
-                      }
-                    }}
-                  >
-                    <Box>
-                      <Typography variant="body1" fontWeight="medium" sx={{ color: '#1a1a1a', mb: 0.5 }}>
-                        {activity.type}
-                      </Typography>
-                      <Typography variant="body2" sx={{ color: '#666' }}>
-                        {activity.date}
-                      </Typography>
-                    </Box>
-                    <Box sx={{ textAlign: 'right' }}>
-                      <Typography variant="body1" fontWeight="600" sx={{ color: '#4FC3F7' }}>
-                        {activity.distance} • {activity.time}
-                      </Typography>
-                    </Box>
-                  </Box>
-                ))}
-              </Box>
-            </CardContent>
-          </Card>
-        </Grid>
-      </Grid>
-    </Container>
+      {/* Week stats strip */}
+      <div className="stat-strip">
+        {stats.map((st) => (
+          <div key={st.label} className="stat-cell">
+            <div className="label">{st.label}</div>
+            <div className="stat-value">{st.value}</div>
+            <div className="stat-sub">{st.sub}</div>
+          </div>
+        ))}
+      </div>
+
+      {/* Recent runs */}
+      <h3 className="section-title">
+        Recent runs
+        {!live && (
+          <span className="mono" style={{ fontWeight: 400, color: 'var(--faint)', fontSize: 11, textTransform: 'none', marginLeft: 10 }}>
+            demo data — connect Strava in Profile
+          </span>
+        )}
+      </h3>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        {runs.map((act) => (
+          <div
+            key={act.id}
+            className="card card-hover accent-hover"
+            style={{ display: 'flex', alignItems: 'center', gap: 20, padding: '18px 22px' }}
+            onClick={() => navigate('/history')}
+          >
+            <div className="mono" style={{ fontSize: 11, color: 'var(--muted)', width: 72, flexShrink: 0, textTransform: 'uppercase' }}>
+              {act.date}
+            </div>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ fontWeight: 800, fontSize: 15.5, textTransform: 'uppercase', letterSpacing: 0.3 }}>{act.type}</div>
+              {act.note && (
+                <div style={{ fontSize: 13, color: 'var(--muted)', marginTop: 3, lineHeight: 1.45 }}>
+                  <span style={{ color: 'var(--accent)', fontWeight: 700 }}>Coach:</span> {act.note}
+                </div>
+              )}
+            </div>
+            <div style={{ textAlign: 'right', flexShrink: 0 }}>
+              <div className="display" style={{ fontSize: 18 }}>
+                {act.distance}
+              </div>
+              <div className="mono" style={{ fontSize: 11.5, color: 'var(--muted)' }}>
+                {act.stats}
+              </div>
+            </div>
+            <div className="mono" style={{ fontSize: 13, color: 'var(--accent)', flexShrink: 0 }}>
+              →
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
   )
 }
 

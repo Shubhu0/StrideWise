@@ -1,164 +1,104 @@
 import React from 'react'
-import {
-  Container,
-  Typography,
-  Grid,
-  Card,
-  CardContent,
-  Box,
-} from '@mui/material'
-import {
-  LineChart,
-  Line,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-  BarChart,
-  Bar,
-} from 'recharts'
+import { demoMilestones, demoProgressStats } from '../data/demo'
+
+const barData = [
+  { w: 'W1', y: 58, h: 72, fill: '#D9D4C8' },
+  { w: 'W2', y: 46, h: 84, fill: '#C4BEAE' },
+  { w: 'W3', y: 54, h: 76, fill: '#A8A390' },
+  { w: 'W4', y: 34, h: 96, fill: '#FF8A57' },
+  { w: 'W5', y: 26, h: 104, fill: '#FF6B2C' },
+  { w: 'W6', y: 33, h: 97, fill: '#FF4D00' },
+]
 
 const Progress: React.FC = () => {
-  const distanceData = [
-    { week: 'Week 1', distance: 8 },
-    { week: 'Week 2', distance: 12 },
-    { week: 'Week 3', distance: 15 },
-    { week: 'Week 4', distance: 18 },
-    { week: 'Week 5', distance: 22 },
-    { week: 'Week 6', distance: 25 },
-  ]
-
-  const paceData = [
-    { workout: 'Run 1', pace: 6.2 },
-    { workout: 'Run 2', pace: 5.8 },
-    { workout: 'Run 3', pace: 6.0 },
-    { workout: 'Run 4', pace: 5.5 },
-    { workout: 'Run 5', pace: 5.3 },
-  ]
-
-  const stats = [
-    { label: 'Total Runs', value: '42', change: '+5 this month' },
-    { label: 'Total Distance', value: '187 km', change: '+23 km this month' },
-    { label: 'Avg Pace', value: '5:45/km', change: '-0:15 improvement' },
-    { label: 'Personal Best', value: '24:32', change: '5K time' },
-  ]
-
   return (
-    <Container maxWidth="lg" sx={{ py: 4 }}>
-      <Typography variant="h4" gutterBottom sx={{ color: 'white', fontWeight: 700, mb: 4, textAlign: 'center' }}>
-        Your Progress
-      </Typography>
+    <section>
+      <header className="page-header">
+        <div className="kicker">Last 6 weeks · straight from Strava</div>
+        <h1 className="page-title">
+          You're getting <span className="accent">faster.</span>
+        </h1>
+      </header>
 
-      {/* Stats Overview */}
-      <Grid container spacing={3} sx={{ mb: 4 }}>
-        {stats.map((stat, index) => (
-          <Grid item xs={12} sm={6} md={3} key={index}>
-            <Card className="workout-card">
-              <CardContent sx={{ textAlign: 'center', p: 3 }}>
-                <Typography variant="h3" sx={{ color: '#FF6B35', fontWeight: 700, mb: 1 }}>
-                  {stat.value}
-                </Typography>
-                <Typography variant="h6" gutterBottom sx={{ color: 'white', fontWeight: 600 }}>
-                  {stat.label}
-                </Typography>
-                <Typography variant="body2" sx={{ color: '#4FC3F7', fontWeight: 500 }}>
-                  {stat.change}
-                </Typography>
-              </CardContent>
-            </Card>
-          </Grid>
+      <div className="stat-strip">
+        {demoProgressStats.map((st) => (
+          <div key={st.label} className="stat-cell">
+            <div className="label">{st.label}</div>
+            <div className="stat-value">{st.value}</div>
+            <div className="stat-sub">{st.change}</div>
+          </div>
         ))}
-      </Grid>
+      </div>
 
-      {/* Charts */}
-      <Grid container spacing={3}>
-        <Grid item xs={12} md={6}>
-          <Card>
-            <CardContent>
-              <Typography variant="h6" gutterBottom>
-                Weekly Distance Progress
-              </Typography>
-              <Box sx={{ height: 300 }}>
-                <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={distanceData}>
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="week" />
-                    <YAxis />
-                    <Tooltip />
-                    <Line 
-                      type="monotone" 
-                      dataKey="distance" 
-                      stroke="#FF6B35" 
-                      strokeWidth={3}
-                    />
-                  </LineChart>
-                </ResponsiveContainer>
-              </Box>
-            </CardContent>
-          </Card>
-        </Grid>
-
-        <Grid item xs={12} md={6}>
-          <Card>
-            <CardContent>
-              <Typography variant="h6" gutterBottom>
-                Pace Improvement (min/km)
-              </Typography>
-              <Box sx={{ height: 300 }}>
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={paceData}>
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="workout" />
-                    <YAxis />
-                    <Tooltip />
-                    <Bar dataKey="pace" fill="#2E7D32" />
-                  </BarChart>
-                </ResponsiveContainer>
-              </Box>
-            </CardContent>
-          </Card>
-        </Grid>
-      </Grid>
-
-      {/* Achievements */}
-      <Card sx={{ mt: 4 }}>
-        <CardContent>
-          <Typography variant="h6" gutterBottom>
-            Recent Achievements 🏆
-          </Typography>
-          <Grid container spacing={2}>
-            {[
-              { title: 'First 5K', description: 'Completed your first 5K run!', date: '2 weeks ago' },
-              { title: 'Consistency Master', description: 'Ran 5 times this week', date: '1 week ago' },
-              { title: 'Distance Goal', description: 'Reached 100km total distance', date: '3 days ago' },
-              { title: 'Personal Best', description: 'New 5K personal record!', date: 'Yesterday' },
-            ].map((achievement, index) => (
-              <Grid item xs={12} sm={6} key={index}>
-                <Box
-                  sx={{
-                    p: 2,
-                    bgcolor: 'primary.light',
-                    color: 'primary.contrastText',
-                    borderRadius: 2,
-                  }}
-                >
-                  <Typography variant="subtitle1" fontWeight="bold">
-                    {achievement.title}
-                  </Typography>
-                  <Typography variant="body2">
-                    {achievement.description}
-                  </Typography>
-                  <Typography variant="caption">
-                    {achievement.date}
-                  </Typography>
-                </Box>
-              </Grid>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 24, marginBottom: 24 }}>
+        <div className="card" style={{ padding: '22px 24px' }}>
+          <h3 style={{ margin: '0 0 16px 0', fontWeight: 800, fontSize: 15, textTransform: 'uppercase', letterSpacing: 0.5 }}>
+            Weekly distance{' '}
+            <span className="mono" style={{ fontWeight: 400, color: 'var(--faint)', fontSize: 11, textTransform: 'none' }}>
+              km
+            </span>
+          </h3>
+          <svg viewBox="0 0 300 130" style={{ width: '100%' }} preserveAspectRatio="none">
+            {barData.map((b, i) => (
+              <rect key={b.w} x={10 + i * 48} y={b.y} width={30} height={b.h} fill={b.fill} />
             ))}
-          </Grid>
-        </CardContent>
-      </Card>
-    </Container>
+          </svg>
+          <div
+            className="mono"
+            style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10.5, color: 'var(--faint)', marginTop: 8, padding: '0 8px' }}
+          >
+            {barData.map((b) => (
+              <span key={b.w}>{b.w}</span>
+            ))}
+          </div>
+        </div>
+
+        <div className="card" style={{ padding: '22px 24px' }}>
+          <h3 style={{ margin: '0 0 16px 0', fontWeight: 800, fontSize: 15, textTransform: 'uppercase', letterSpacing: 0.5 }}>
+            Pace trend{' '}
+            <span className="mono" style={{ fontWeight: 400, color: 'var(--faint)', fontSize: 11, textTransform: 'none' }}>
+              min/km · lower = faster
+            </span>
+          </h3>
+          <svg viewBox="0 0 300 130" style={{ width: '100%' }} preserveAspectRatio="none">
+            {[32, 65, 98].map((y) => (
+              <line key={y} x1={0} y1={y} x2={300} y2={y} stroke="rgba(122,132,148,0.35)" strokeWidth={1.5} />
+            ))}
+            <polyline
+              points="10,38 68,46 126,44 184,62 242,74 290,86"
+              fill="none"
+              stroke="#7A8494"
+              strokeWidth={3}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            <circle cx={290} cy={86} r={6} fill="#FF4D00" />
+          </svg>
+          <div
+            className="mono"
+            style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10.5, color: 'var(--faint)', marginTop: 8, padding: '0 8px' }}
+          >
+            <span>6:05</span>
+            <span style={{ color: 'var(--accent)', fontWeight: 600 }}>now 5:38 /km</span>
+          </div>
+        </div>
+      </div>
+
+      <h3 className="section-title">Milestones</h3>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 12 }}>
+        {demoMilestones.map((m) => (
+          <div key={m.title} className="card" style={{ display: 'flex', gap: 14, alignItems: 'flex-start', padding: '16px 18px' }}>
+            <span style={{ width: 10, height: 10, background: 'var(--accent)', marginTop: 5, flexShrink: 0 }} />
+            <div>
+              <div style={{ fontWeight: 800, fontSize: 14.5, textTransform: 'uppercase', letterSpacing: 0.3 }}>{m.title}</div>
+              <div style={{ fontSize: 13, color: 'var(--muted)', marginTop: 3 }}>
+                {m.desc} · {m.date}
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
   )
 }
 

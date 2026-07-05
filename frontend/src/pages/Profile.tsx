@@ -1,212 +1,138 @@
-import React from 'react'
-import {
-  Container,
-  Typography,
-  Grid,
-  Card,
-  CardContent,
-  Avatar,
-  Button,
-  Divider,
-  Box,
-  Chip,
-} from '@mui/material'
-import { Edit, Settings, Share } from '@mui/icons-material'
+import React, { useState } from 'react'
+import { fetchStravaAuthUrl, getUserId, isStravaConnected, syncStrava } from '../api'
+import { loadActivePlan } from '../data/plan'
 
 const Profile: React.FC = () => {
-  const userProfile = {
-    name: 'Alex Runner',
-    email: 'alex@example.com',
-    joinDate: 'January 2024',
-    currentPlan: '10K Intermediate',
-    profileImage: '/api/placeholder/150/150',
-    stats: {
-      totalRuns: 42,
-      totalDistance: 187,
-      avgPace: '5:45',
-      personalBest: '24:32'
-    },
-    preferences: {
-      units: 'Metric',
-      notifications: true,
-      privacy: 'Friends Only'
+  const [name, setName] = useState(localStorage.getItem('stridewise-user-name') || '')
+  const [saved, setSaved] = useState(false)
+  const [connecting, setConnecting] = useState(false)
+  const [syncing, setSyncing] = useState(false)
+  const [syncMsg, setSyncMsg] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  const connected = isStravaConnected()
+  const plan = loadActivePlan()
+
+  const saveName = () => {
+    localStorage.setItem('stridewise-user-name', name.trim())
+    setSaved(true)
+    setTimeout(() => setSaved(false), 2000)
+  }
+
+  const connectStrava = async () => {
+    setConnecting(true)
+    setError(null)
+    const url = await fetchStravaAuthUrl()
+    if (url) {
+      window.location.href = url
+    } else {
+      setError('Could not reach the backend. Is the API running on port 3000?')
+      setConnecting(false)
     }
   }
 
+  const doSync = async () => {
+    setSyncing(true)
+    setSyncMsg(null)
+    const ok = await syncStrava()
+    setSyncMsg(ok ? 'Sync complete — the coach is reading your runs.' : 'Sync failed. Try again in a minute.')
+    setSyncing(false)
+  }
+
+  const disconnect = () => {
+    localStorage.removeItem('strava-connected-' + getUserId())
+    window.location.reload()
+  }
+
   return (
-    <Container maxWidth="lg" sx={{ py: 4 }}>
-      <Typography variant="h4" gutterBottom sx={{ color: 'white', fontWeight: 700, mb: 4, textAlign: 'center' }}>
-        Profile
-      </Typography>
+    <section>
+      <header className="page-header">
+        <div className="kicker">Runner ID · {getUserId()}</div>
+        <h1 className="page-title">
+          Your <span className="accent">profile</span>
+        </h1>
+      </header>
 
-      <Grid container spacing={3}>
-        {/* Profile Info */}
-        <Grid item xs={12} md={4}>
-          <Card className="workout-card">
-            <CardContent sx={{ textAlign: 'center', p: 3 }}>
-              <Avatar
-                sx={{ 
-                  width: 120, 
-                  height: 120, 
-                  mx: 'auto', 
-                  mb: 2,
-                  border: '3px solid #FF6B35',
-                  fontSize: '3rem',
-                  backgroundColor: 'rgba(255, 107, 53, 0.2)',
-                  color: '#FF6B35'
-                }}
-                src={userProfile.profileImage}
-              >
-                AR
-              </Avatar>
-              <Typography variant="h5" gutterBottom sx={{ color: '#1a1a1a', fontWeight: 600 }}>
-                {userProfile.name}
-              </Typography>
-              <Typography sx={{ color: '#666', mb: 2 }}>
-                {userProfile.email}
-              </Typography>
-              <Chip 
-                label={userProfile.currentPlan} 
-                sx={{ 
-                  mb: 3,
-                  background: 'linear-gradient(135deg, #4FC3F7 0%, #29B6F6 100%)',
-                  color: 'white',
-                  fontWeight: 600
-                }}
-              />
-              <Typography variant="body2" sx={{ color: '#777', mb: 3 }}>
-                Member since {userProfile.joinDate}
-              </Typography>
-              <Box sx={{ mt: 2 }}>
-                <Button 
-                  variant="contained" 
-                  startIcon={<Edit />} 
-                  fullWidth 
-                  sx={{ 
-                    mb: 1,
-                    background: 'linear-gradient(135deg, #FF6B35 0%, #FF8A65 100%)',
-                    '&:hover': {
-                      background: 'linear-gradient(135deg, #E64A19 0%, #FF6B35 100%)',
-                    }
-                  }}
-                >
-                  Edit Profile
-                </Button>
-                <Button 
-                  variant="outlined" 
-                  startIcon={<Share />} 
-                  fullWidth
-                  sx={{
-                    borderColor: '#4FC3F7',
-                    color: '#4FC3F7',
-                    '&:hover': {
-                      borderColor: '#29B6F6',
-                      backgroundColor: 'rgba(79, 195, 247, 0.1)',
-                    }
-                  }}
-                >
-                  Share Profile
-                </Button>
-              </Box>
-            </CardContent>
-          </Card>
-        </Grid>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 24, alignItems: 'start' }}>
+        {/* Identity */}
+        <div className="card" style={{ padding: '24px 26px' }}>
+          <h3 className="display" style={{ margin: '0 0 18px 0', fontSize: 17 }}>
+            Identity
+          </h3>
+          <label className="field-label" htmlFor="profile-name">
+            Display name
+          </label>
+          <input
+            id="profile-name"
+            className="text-input"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="How should the coach address you?"
+            style={{ marginBottom: 14 }}
+          />
+          <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+            <button className="btn btn-primary" style={{ fontSize: 13 }} onClick={saveName}>
+              {saved ? '✓ Saved' : 'Save'}
+            </button>
+            {saved && (
+              <span className="mono" style={{ fontSize: 12, color: 'var(--green)' }}>
+                The sidebar updates on next page load.
+              </span>
+            )}
+          </div>
 
-        {/* Stats & Settings */}
-        <Grid item xs={12} md={8}>
-          <Grid container spacing={3}>
-            {/* Quick Stats */}
-            <Grid item xs={12}>
-              <Card>
-                <CardContent>
-                  <Typography variant="h6" gutterBottom>
-                    Running Statistics
-                  </Typography>
-                  <Grid container spacing={3}>
-                    <Grid item xs={6} sm={3}>
-                      <Box textAlign="center">
-                        <Typography variant="h4" color="primary">
-                          {userProfile.stats.totalRuns}
-                        </Typography>
-                        <Typography variant="body2" color="text.secondary">
-                          Total Runs
-                        </Typography>
-                      </Box>
-                    </Grid>
-                    <Grid item xs={6} sm={3}>
-                      <Box textAlign="center">
-                        <Typography variant="h4" color="primary">
-                          {userProfile.stats.totalDistance}
-                        </Typography>
-                        <Typography variant="body2" color="text.secondary">
-                          Distance (km)
-                        </Typography>
-                      </Box>
-                    </Grid>
-                    <Grid item xs={6} sm={3}>
-                      <Box textAlign="center">
-                        <Typography variant="h4" color="primary">
-                          {userProfile.stats.avgPace}
-                        </Typography>
-                        <Typography variant="body2" color="text.secondary">
-                          Avg Pace
-                        </Typography>
-                      </Box>
-                    </Grid>
-                    <Grid item xs={6} sm={3}>
-                      <Box textAlign="center">
-                        <Typography variant="h4" color="primary">
-                          {userProfile.stats.personalBest}
-                        </Typography>
-                        <Typography variant="body2" color="text.secondary">
-                          5K Best
-                        </Typography>
-                      </Box>
-                    </Grid>
-                  </Grid>
-                </CardContent>
-              </Card>
-            </Grid>
+          <div style={{ borderTop: '2px solid var(--line)', marginTop: 22, paddingTop: 18 }}>
+            <div className="label" style={{ marginBottom: 6 }}>
+              Active plan
+            </div>
+            <div style={{ fontWeight: 700, fontSize: 14.5 }}>
+              {plan ? `${plan.goalLabel} · ${plan.days} runs/week · ${plan.weeks} weeks` : 'None yet — build one under New Plan.'}
+            </div>
+          </div>
+        </div>
 
-            {/* Settings */}
-            <Grid item xs={12}>
-              <Card>
-                <CardContent>
-                  <Typography variant="h6" gutterBottom>
-                    Settings & Preferences
-                  </Typography>
-                  <Box>
-                    <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 2 }}>
-                      <Typography>Units</Typography>
-                      <Typography color="text.secondary">
-                        {userProfile.preferences.units}
-                      </Typography>
-                    </Box>
-                    <Divider sx={{ mb: 2 }} />
-                    <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 2 }}>
-                      <Typography>Notifications</Typography>
-                      <Typography color="text.secondary">
-                        {userProfile.preferences.notifications ? 'Enabled' : 'Disabled'}
-                      </Typography>
-                    </Box>
-                    <Divider sx={{ mb: 2 }} />
-                    <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 2 }}>
-                      <Typography>Privacy</Typography>
-                      <Typography color="text.secondary">
-                        {userProfile.preferences.privacy}
-                      </Typography>
-                    </Box>
-                    <Button variant="outlined" startIcon={<Settings />} fullWidth>
-                      Manage All Settings
-                    </Button>
-                  </Box>
-                </CardContent>
-              </Card>
-            </Grid>
-          </Grid>
-        </Grid>
-      </Grid>
-    </Container>
+        {/* Strava */}
+        <div className="card" style={{ padding: '24px 26px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 6 }}>
+            <span className={'pulse-dot' + (connected ? '' : ' off')} />
+            <h3 className="display" style={{ margin: 0, fontSize: 17 }}>
+              Strava
+            </h3>
+          </div>
+          <p style={{ margin: '0 0 18px 0', fontSize: 13.5, color: 'var(--body)', lineHeight: 1.55 }}>
+            {connected
+              ? 'Connected. Every synced run teaches the coach — pacing, endurance, recovery patterns.'
+              : 'Connect your Strava account and the coach starts learning from your real runs instead of demo data.'}
+          </p>
+
+          {!connected ? (
+            <button className="btn btn-primary" onClick={connectStrava} disabled={connecting}>
+              {connecting ? 'Opening Strava…' : 'Connect Strava'}
+            </button>
+          ) : (
+            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+              <button className="btn btn-primary" onClick={doSync} disabled={syncing}>
+                {syncing ? 'Syncing…' : 'Sync now'}
+              </button>
+              <button className="btn" onClick={disconnect}>
+                Disconnect
+              </button>
+            </div>
+          )}
+
+          {syncMsg && (
+            <div className="mono" style={{ fontSize: 12, color: 'var(--green)', marginTop: 12 }}>
+              {syncMsg}
+            </div>
+          )}
+          {error && (
+            <div className="mono" style={{ fontSize: 12, color: 'var(--accent)', marginTop: 12 }}>
+              {error}
+            </div>
+          )}
+        </div>
+      </div>
+    </section>
   )
 }
 

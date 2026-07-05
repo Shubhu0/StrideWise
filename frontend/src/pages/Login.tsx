@@ -1,122 +1,93 @@
-import React from 'react'
-import {
-  Container,
-  Paper,
-  TextField,
-  Button,
-  Typography,
-  Box,
-  Link,
-  Divider,
-} from '@mui/material'
-import { Google, Facebook } from '@mui/icons-material'
-import { useNavigate } from 'react-router-dom'
+import React, { useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 
 const Login: React.FC = () => {
   const navigate = useNavigate()
-  const [formData, setFormData] = React.useState({
-    email: '',
-    password: '',
-  })
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const [loading, setLoading] = useState(false)
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value,
-    })
-  }
-
-  const handleSubmit = (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault()
-    // Handle login logic here
-    console.log('Login attempt:', formData)
-    // For demo purposes, navigate to dashboard
-    navigate('/')
+    setLoading(true)
+    setError(null)
+    try {
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password }),
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.message || data.error || 'Login failed')
+      if (data.token) localStorage.setItem('stridewise-token', data.token)
+      const userName = data.user?.name || data.user?.firstName
+      if (userName) localStorage.setItem('stridewise-user-name', userName)
+      navigate('/')
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Login failed')
+    } finally {
+      setLoading(false)
+    }
   }
 
   return (
-    <Container maxWidth="sm" sx={{ py: 8 }}>
-      <Paper elevation={3} sx={{ p: 4 }}>
-        <Typography variant="h4" component="h1" gutterBottom align="center">
-          Welcome Back
-        </Typography>
-        <Typography variant="body1" color="text.secondary" align="center" sx={{ mb: 3 }}>
-          Sign in to continue your running journey
-        </Typography>
+    <div className="auth-shell">
+      <div style={{ width: '100%', maxWidth: 420 }}>
+        <div style={{ display: 'flex', gap: 4, alignItems: 'flex-end', height: 26, marginBottom: 10 }}>
+          <span style={{ width: 9, height: 14, background: 'var(--accent)', transform: 'skewX(-18deg)' }} />
+          <span style={{ width: 9, height: 20, background: 'var(--accent)', transform: 'skewX(-18deg)' }} />
+          <span style={{ width: 9, height: 26, background: 'var(--ink)', transform: 'skewX(-18deg)' }} />
+        </div>
+        <h1 className="display" style={{ margin: '0 0 24px 0', fontSize: 34, lineHeight: 1 }}>
+          Welcome
+          <br />
+          <span style={{ color: 'var(--accent)' }}>back.</span>
+        </h1>
 
-        <form onSubmit={handleSubmit}>
-          <TextField
-            fullWidth
-            label="Email"
-            name="email"
+        <form className="auth-card" onSubmit={submit}>
+          <label className="field-label" htmlFor="login-email">
+            Email
+          </label>
+          <input
+            id="login-email"
+            className="text-input"
             type="email"
-            value={formData.email}
-            onChange={handleChange}
-            margin="normal"
             required
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            style={{ marginBottom: 16 }}
           />
-          <TextField
-            fullWidth
-            label="Password"
-            name="password"
+          <label className="field-label" htmlFor="login-password">
+            Password
+          </label>
+          <input
+            id="login-password"
+            className="text-input"
             type="password"
-            value={formData.password}
-            onChange={handleChange}
-            margin="normal"
             required
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            style={{ marginBottom: 20 }}
           />
-          <Button
-            type="submit"
-            fullWidth
-            variant="contained"
-            size="large"
-            sx={{ mt: 3, mb: 2 }}
-          >
-            Sign In
-          </Button>
+          {error && (
+            <div className="mono" style={{ fontSize: 12, color: 'var(--accent)', marginBottom: 14 }}>
+              {error}
+            </div>
+          )}
+          <button className="btn btn-primary" type="submit" disabled={loading} style={{ width: '100%' }}>
+            {loading ? 'Signing in…' : 'Sign in'}
+          </button>
+          <div className="mono" style={{ fontSize: 12, color: 'var(--muted)', marginTop: 16, textAlign: 'center' }}>
+            New here?{' '}
+            <Link to="/register" style={{ color: 'var(--accent)', fontWeight: 600 }}>
+              Create an account
+            </Link>{' '}
+            · <Link to="/" style={{ color: 'var(--muted)' }}>skip for now</Link>
+          </div>
         </form>
-
-        <Box sx={{ textAlign: 'center', mb: 2 }}>
-          <Link href="#" underline="hover">
-            Forgot your password?
-          </Link>
-        </Box>
-
-        <Divider sx={{ my: 3 }}>OR</Divider>
-
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-          <Button
-            variant="outlined"
-            startIcon={<Google />}
-            fullWidth
-            size="large"
-          >
-            Continue with Google
-          </Button>
-          <Button
-            variant="outlined"
-            startIcon={<Facebook />}
-            fullWidth
-            size="large"
-          >
-            Continue with Facebook
-          </Button>
-        </Box>
-
-        <Box sx={{ textAlign: 'center', mt: 3 }}>
-          <Typography variant="body2">
-            Don't have an account?{' '}
-            <Link 
-              component="button"
-              variant="body2"
-              onClick={() => navigate('/register')}
-            >
-              Sign up
-            </Link>
-          </Typography>
-        </Box>
-      </Paper>
-    </Container>
+      </div>
+    </div>
   )
 }
 
